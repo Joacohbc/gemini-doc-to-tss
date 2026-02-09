@@ -1,4 +1,4 @@
-package audioutils
+package core
 
 import (
 	"encoding/binary"

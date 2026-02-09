@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"context"
@@ -6,20 +6,23 @@ import (
 	"os"
 	"path/filepath"
 
-	"gemini-audiobook/internal/core/services"
-	"gemini-audiobook/internal/pkg/audioutils"
+	"gemini-audiobook/core"
 
 	"github.com/spf13/cobra"
 )
 
-func main() {
+var rootCmd = &cobra.Command{
+	Use:   "gemini-audiobook",
+	Short: "Convert text to audiobook using Gemini",
+}
+
+func Execute() error {
+	return rootCmd.Execute()
+}
+
+func init() {
 	var inputFile string
 	var outputDir string
-
-	var rootCmd = &cobra.Command{
-		Use:   "gemini-audiobook",
-		Short: "Convert text to audiobook using Gemini",
-	}
 
 	var convertCmd = &cobra.Command{
 		Use:   "convert",
@@ -31,19 +34,13 @@ func main() {
 				return fmt.Errorf("GOOGLE_GENAI_API_KEY environment variable is required")
 			}
 
-			// 1. Read input
-			content, err := os.ReadFile(inputFile)
-			if err != nil {
-				return fmt.Errorf("failed to read input file: %w", err)
-			}
-
-			// 2. Writer Service
-			fmt.Println("Step 1: Generating script with Gemini...")
-			writerService, err := services.NewWriterService(ctx)
+			// 1. Writer Service (now accepts file path)
+			fmt.Printf("Step 1: Generating script with Gemini from %s...\n", inputFile)
+			writerService, err := core.NewWriterService(ctx)
 			if err != nil {
 				return fmt.Errorf("failed to init writer service: %w", err)
 			}
-			script, err := writerService.GenerateScript(ctx, string(content))
+			script, err := writerService.GenerateScript(ctx, inputFile)
 			if err != nil {
 				return fmt.Errorf("failed to generate script: %w", err)
 			}
@@ -51,7 +48,7 @@ func main() {
 
 			// 3. Narrator Service
 			fmt.Println("Step 2: Generating audio with Gemini TTS...")
-			narratorService := services.NewNarratorService(apiKey)
+			narratorService := core.NewNarratorService(apiKey)
 			audioFiles, err := narratorService.GenerateAudio(ctx, script, outputDir)
 			if err != nil {
 				return fmt.Errorf("failed to generate audio: %w", err)
@@ -61,7 +58,7 @@ func main() {
 			// 4. Join Audio
 			fmt.Println("Step 3: Joining audio files...")
 			finalOutput := filepath.Join(outputDir, "audiobook.wav")
-			if err := audioutils.JoinWavFiles(audioFiles, finalOutput); err != nil {
+			if err := core.JoinWavFiles(audioFiles, finalOutput); err != nil {
 				return fmt.Errorf("failed to join wav files: %w", err)
 			}
 
@@ -75,9 +72,4 @@ func main() {
 	convertCmd.MarkFlagRequired("input")
 
 	rootCmd.AddCommand(convertCmd)
-
-	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
 }

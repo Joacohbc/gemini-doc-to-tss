@@ -1,4 +1,4 @@
-package services
+package core
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"gemini-audiobook/internal/core/domain"
+	"gemini-audiobook/models"
 )
 
 type NarratorService struct {
@@ -25,7 +25,7 @@ func NewNarratorService(apiKey string) *NarratorService {
 }
 
 // GenerateAudio processes the script and returns the list of generated WAV files in order.
-func (s *NarratorService) GenerateAudio(ctx context.Context, script domain.AudiobookScript, outputDir string) ([]string, error) {
+func (s *NarratorService) GenerateAudio(ctx context.Context, script models.AudiobookScript, outputDir string) ([]string, error) {
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create output directory: %w", err)
 	}
@@ -43,7 +43,7 @@ func (s *NarratorService) GenerateAudio(ctx context.Context, script domain.Audio
 
 	for i, section := range script {
 		wg.Add(1)
-		go func(i int, sec domain.ScriptSection) {
+		go func(i int, sec models.ScriptSection) {
 			defer wg.Done()
 			sem <- struct{}{}        // Acquire
 			defer func() { <-sem }() // Release
@@ -80,8 +80,8 @@ func (s *NarratorService) GenerateAudio(ctx context.Context, script domain.Audio
 }
 
 func (s *NarratorService) callGeminiTTS(ctx context.Context, text string, outputPath string) error {
-	// Using gemini-2.0-flash-exp as it is likely to support the new audio generation capabilities
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=%s", s.apiKey)
+	// Using gemini-2.5-flash-preview-tts as requested
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=%s", s.apiKey)
 
 	payload := map[string]interface{}{
 		"contents": []map[string]interface{}{

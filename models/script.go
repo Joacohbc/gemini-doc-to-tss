@@ -1,4 +1,4 @@
-package domain
+package models
 
 type ScriptSection struct {
 	ID      string `json:"id"`

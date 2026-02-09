@@ -1,6 +1,8 @@
 module gemini-audiobook
 
-go 1.24.3
+go 1.24.1
+
+toolchain go1.24.3
 
 require (
 	github.com/firebase/genkit/go v1.4.0
